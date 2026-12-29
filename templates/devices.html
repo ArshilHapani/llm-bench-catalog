@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Devices · LLM Bench Catalog{% endblock %}
+{% block body %}
+<h1>Device catalog</h1>
+<p class="lead">{{ counts.devices }} hardware configurations: Apple Silicon
+chips (from LLMCheck) and GPU builds including 2× DGX Spark 256GB (from
+LLMRequirements). Pick a device to compare two models on it.</p>
+
+<h2>Apple Silicon</h2>
+<table>
+  <thead><tr><th>Device</th><th>Kind</th><th>RAM</th><th>Measurements</th><th>Compare on this device</th></tr></thead>
+  <tbody>
+  {% for d in devices if d.kind=='apple' %}
+    <tr>
+      <td><a href="/?device={{ d.id }}">{{ d.name }}</a></td>
+      <td><span class="tag">{{ d.kind }}</span></td>
+      <td>{{ d.ram_gb or '—' }} GB</td>
+      <td class="num">{{ d.n_bench }}</td>
+      <td class="meta">→ choose two models</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>GPU / NVIDIA</h2>
+<table>
+  <thead><tr><th>Device</th><th>Kind</th><th>RAM</th><th>Measurements</th><th>Compare on this device</th></tr></thead>
+  <tbody>
+  {% for d in devices if d.kind=='gpu' %}
+    <tr>
+      <td><a href="/?device={{ d.id }}">{{ d.name }}</a></td>
+      <td><span class="tag">{{ d.kind }}</span></td>
+      <td>{{ d.ram_gb or '—' }} GB</td>
+      <td class="num">{{ d.n_bench }}</td>
+      <td class="meta">→ choose two models</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<footer>
+  LLM Bench Catalog · last update {{ last_updated() }}
+</footer>
+{% endblock %}
