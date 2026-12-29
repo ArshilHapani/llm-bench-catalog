@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Models · LLM Bench Catalog{% endblock %}
+{% block body %}
+<h1>Model catalog</h1>
+<p class="lead">{{ counts.models }} open-weights models ingested from open
+sources. Click a model's name to open a comparison on a device.</p>
+
+<form class="filter" method="get" action="/models">
+  <input type="search" name="q" placeholder="search model / family…">
+  <select name="family">
+    <option value="">all families</option>
+    {% for f in families %}<option value="{{ f.family }}">{{ f.family }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+<table>
+  <thead><tr><th>Model</th><th>Family</th><th>Params</th><th>Kind</th><th>Measurements</th></tr></thead>
+  <tbody>
+  {% for m in models %}
+    <tr>
+      <td><a href="/?a={{ m.id }}&amp;b={{ m.id }}">{{ m.name }}</a></td>
+      <td><span class="tag">{{ m.family or '—' }}</span></td>
+      <td>{{ m.params or '—' }}</td>
+      <td>{{ m.kind }}</td>
+      <td class="num">{{ m.n_bench or '—' }}</td>
+    </tr>
+  {% endfor %}
+  {% if not models %}<tr><td colspan="5" class="missing">No models match.</td></tr>{% endif %}
+  </tbody>
+</table>
+{% endblock %}
