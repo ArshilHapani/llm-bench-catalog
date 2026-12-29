@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Compare · LLM Bench Catalog{% endblock %}
+{% block body %}
+<h1>Compare two models on one device</h1>
+<p class="lead">Pick a device, then Model A and Model B. The table shows every
+quantization each source reports, with the raw tok/s and a link to the source
+for every row. A dash (—) means the model is referenced on that device but was
+not measured at that quant — we never fill it in.</p>
+
+<form class="pickers" method="get" action="/">
+  <div class="col">
+    <label>Device</label>
+    <select name="device" id="sel-device">
+      <option value="">— choose —</option>
+      {% for d in devices %}<option value="{{ d.id }}" {% if default_device==d.id %}selected{% endif %}>{{ d.name }} · {{ d.n_bench }} pts</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col">
+    <label>Model A</label>
+    <select name="a" id="sel-a">
+      <option value="">— choose —</option>
+      {% for m in models %}<option value="{{ m.id }}" {% if default_a==m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col">
+    <label>Model B</label>
+    <select name="b" id="sel-b">
+      <option value="">— choose —</option>
+      {% for m in models %}<option value="{{ m.id }}" {% if default_b==m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col" style="grid-column: span 3; flex-direction: row; align-items: flex-end; gap: 10px;">
+    <label>Quant <span class="meta">(optional)</span></label>
+    <select name="quant" style="max-width:220px"><option value="">all quants</option>
+      {% for q in quants %}<option value="{{ q }}" {% if q_sel==q %}selected{% endif %}>{{ q }}</option>{% endfor %}
+    </select>
+    <button type="submit">Compare →</button>
+    <a href="/models" class="meta">filter models…</a>
+  </div>
+</form>
+
+{% if compare %}
+  {% set a = compare.a %}{% set b = compare.b %}{% set dev = compare.device %}
+  <div class="cols" style="margin-bottom:16px">
+    <div class="card">
+      <h3>A · {{ a.name }}</h3>
+      <div class="meta">{{ a.family }} · {{ a.params or '—' }} · {{ a.kind }}
+        · {{ compare.a_rows }} measurements on this device</div>
+    </div>
+    <div class="card">
+      <h3>B · {{ b.name }}</h3>
+      <div class="meta">{{ b.family }} · {{ b.params or '—' }} · {{ b.kind }}
+        · {{ compare.b_rows }} measurements on this device</div>
+    </div>
+  </div>
+
+  <h2>{{ dev.name }} · {{ dev.kind }}{% if dev.ram_gb %} · {{ dev.ram_gb }} GB{% endif %}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:120px">Quant</th>
+        <th>{{ a.name }}</th>
+        <th>{{ b.name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in compare.rows %}
+        <tr>
+          <td><span class="tag">{{ row.quant }}</span></td>
+          {% for c in [row.a, row.b] %}
+            <td>
+              {% if c and c.has_value %}
+                <span class="num {{ 'fast' if c.leader else 'slow' }}">{{ '%.1f'|format(c.value) }}</span>
+                <span class="meta">tok/s</span>
+                {% if c.prompt_tps %}<div class="meta">prompt {{ '%.0f'|format(c.prompt_tps) }} tok/s</div>{% endif %}
+                {% if c.ttft %}<div class="meta">TTFT {{ '%.1f'|format(c.ttft) }}s</div>{% endif %}
+              {% else %}
+                <span class="missing">—</span>
+              {% endif %}
+              {% if c %}
+                <div class="meta prov {{ c.provenance }}">{{ c.provenance or 'estimated' }}</div>
+                {% if c.source %}<a class="src" href="{{ c.source }}" target="_blank" rel="noopener">{{ c.source_name }}: {{ c.source }}</a>
+                {% else %}<div class="src">{{ c.source_name }} (no external URL)</div>{% endif %}
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      {% if not compare.rows %}
+        <tr><td colspan="3" class="missing">No overlapping quants for this device.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <p class="meta">Faster value is highlighted per row. tok/s = output (generation)
+  tokens per second unless a row notes otherwise.</p>
+{% endif %}
+
+{% if compare is none or (compare and not compare.rows) %}
+  <div class="note">Choose a device and two models above to render a comparison.
+  (Pre-filled defaults are shown so you can hit <b>Compare</b> immediately.)</div>
+{% endif %}
+
+<h2>Sources</h2>
+<p class="meta">Every number above is attributed to a source. The pipeline
+ingests the open sources below; failures are logged, never invented.</p>
+<table>
+  <thead><tr><th>Source</th><th>Kind</th><th>Status</th><th>Rows</th><th>Last fetched</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for s in sources %}
+    <tr>
+      <td><a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a></td>
+      <td>{{ s.kind }}</td>
+      <td class="pill-{{ 'ok' if s.last_status=='ok' else (s.last_status or 'skip') }}">{{ s.last_status or '—' }}</td>
+      <td class="num">{{ s.rows_ingested or 0 }}</td>
+      <td class="meta">{{ s.last_retrieved_at or '—' }}</td>
+      <td class="meta">{{ s.note }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<footer>
+  LLM Bench Catalog · built from open sources · CC BY 4.0 (llmcheck) ·
+  last catalog update {{ last_updated() }}
+</footer>
+{% endblock %}
